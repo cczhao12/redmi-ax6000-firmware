@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-06 — 流程简化：指定 SHA 构建也直接发 Release
+
+- `upstream_ref` 填 40 位 SHA 的模式从"只产 artifact"改为**编译成功直接发 Release**。
+  原因：本仓库个人自用，编译成功即用，没必要走"先测后发"两步。
+- `pinned` / `latest` / 指定 SHA 三种模式行为统一：编译失败不发（release job 依赖 build 成功），成功即发包。
+- 同步更新：workflow 注释与 input 描述、README 手动触发与升级流程、
+  upstream.lock 升级流程注释、upstream-watch issue 模板、docs/validation.md、docs/changes.md。
+- 上游跟进确认：run #31（573c5cd2 + MaoFan v1.1.0）编译成功，产物已上机确认。
+
 ## 2026-12-06 — 上游跟进 + LuCI 主题换 MaoFan
 
 **上游跟进（upstream.lock 458d2f7e → 573c5cd2）**

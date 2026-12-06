@@ -33,7 +33,7 @@
 | 固件脚本 | 三个脚本塞在 build workflow 的 heredoc 里，PR 无法校验 | 抽到 `files/` 共 4 个脚本，PR 做 `sh -n` + 关键内容断言，build 用 `cp -a` 注入并 `cmp` 校验一致 |
 | Release tag | `vYYYY.MM.DD-<上游sha7>` | `vYYYY.MM.DD-<上游sha7>-<本仓库sha7>` |
 | Release 权限 | workflow 级 `contents: write` | build 只读；release 单独 `contents: write` + `environment: release`，显式 `GH_REPO` / `--target` |
-| 输入 | `source_ref` / `jobs` 直接插值 | 走 `env`；`source_ref` 留空 = 已验证 SHA，填 40 位 SHA = 测试构建且不发 Release；`jobs` 校验 1-64 |
+| 输入 | `source_ref` / `jobs` 直接插值 | 走 `env`；`source_ref` 留空 = 已验证 SHA，填 40 位 SHA = 指定版本构建（2026-12-06 起编译成功也发 Release）；`jobs` 校验 1-64 |
 | 校验和 | 先 `SHA256SUMS` 再 `BUILD_INFO` | 先 `BUILD_INFO`，再对除清单自身外的所有文件做 sha256 |
 | 产物 | 只收 `*sysupgrade.bin` | 收 `*ax6000-mtkuboot*`、`.manifest`、`config.buildinfo`、`profiles.json`、`feeds.lock`、`BUILD_INFO`、`SHA256SUMS` |
 | 构建信息 | 无 | `/etc/ax6000-build-info` + `BUILD_INFO.txt`；`BUILD_DATE` 取 `SOURCE_DATE_EPOCH` |

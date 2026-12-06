@@ -22,7 +22,7 @@
 |---|---|
 | `upstream_ref` 留空 | 跟最新 HEAD，正式构建并发 Release（默认） |
 | `upstream_ref=pinned` | 回退到 `config/upstream.lock`（`9f397975`，唯一出过包的那次） |
-| `upstream_ref=<40 位 SHA>` | 指定版本测试构建，只产 artifact、不发 Release |
+| `upstream_ref=<40 位 SHA>` | 指定版本构建，编译成功同样发 Release（个人自用库，不走两步） |
 | `hardening=off` | 临时关掉 `CHECK_FORMAT_SECURITY` / `RELRO_FULL` / `CCACHE` 做 A/B |
 
 编译失败会自动打印错误摘要并跑 `make -j1 V=s`，一次拿到具体出错的 kmod 和命令行。
@@ -279,8 +279,8 @@ uci commit firewall
 ### 手动触发
 
 - `upstream_ref=pinned`（**默认**）：用 `config/upstream.lock` 钉死的 `458d2f7e`（自己 fork 的 `25.12` HEAD，2026-11-18 与上游同步，run #21 已验证），构建输入固定、可复现。
-- `upstream_ref` 填 **40 位小写 SHA**：按该 SHA 做**测试构建**，只上传 artifact、不发 Release。**升级上游走这个入口。**
-- `upstream_ref` 留空：解析 fork 的 `25.12` 最新 HEAD（只在刚 sync 完想试探时用，不推荐）。
+- `upstream_ref` 填 **40 位小写 SHA**：按该 SHA 构建，编译成功**直接发 Release**。**升级上游走这个入口。**
+- `upstream_ref` 留空：解析 fork 的 `25.12` 最新 HEAD（刚 sync 完想跟最新时用）。
 - `hardening`：`on`（默认，`CHECK_FORMAT_SECURITY`/`RELRO_FULL`/`CCACHE` 全开）/ `off`（临时关这三项定位失败）。
 - `jobs` 填 1-64，留空取 `nproc`。
 
@@ -292,8 +292,8 @@ uci commit firewall
 升级流程：
 
 1. 在 GitHub 上 sync fork（或把某个上游 commit push 进去）；
-2. `workflow_dispatch` 用 `upstream_ref=<新 SHA>` 做测试构建（只产 artifact、不发 Release）；
-3. 完整编译成功、上机观察正常后，改 `config/upstream.lock`，并同步检查 `config/feeds.lock` 与 `config/ax6000.config`；
+2. `workflow_dispatch` 用 `upstream_ref=<新 SHA>` 构建，编译成功**直接发 Release**（个人自用库，不做先测后发两步）；
+3. 上机观察正常后，把 `config/upstream.lock` 改成新 SHA（下次默认构建就用它），并同步检查 `config/feeds.lock` 与 `config/ax6000.config`；
 4. `upstream-watch.yml` 每周只做一件事：对比 fork 分支和 lock，**不一致就开 issue 提醒可以升级**，不改构建、不自动发布。
 
 ### push tag

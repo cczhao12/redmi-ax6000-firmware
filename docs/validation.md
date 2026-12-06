@@ -30,7 +30,7 @@ WED/WHNAT 初始化成功；`pppoe-wan` 0 丢包 0 错误；`eth0` 硬件队列�
 与前几轮的区别：上游和 feeds 都钉死，不再随 `25.12` HEAD 漂移。**尚未完整编译验证**。
 失败排查顺序：先看 `-j1 V=s` 的具体报错 → `hardening=off` 排除硬化 → 回退 config 改动。
 
-升级路径：sync fork → `upstream_ref=<新SHA>` 测试构建 → 成功后改 `upstream.lock` 并用新时刻重锁 `feeds.lock`。
+升级路径：sync fork → `upstream_ref=<新SHA>` 构建（编译成功直接发 Release）→ 上机正常后改 `upstream.lock` 并用新时刻重锁 `feeds.lock`。
 
 ## 2026-11-13 — 曾短暂钉 9f397975 + feeds 11-06（已放弃）
 

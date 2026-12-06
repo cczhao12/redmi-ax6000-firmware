@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: '上游：pinned=用 config/upstream.lock（默认，tag 也走这个）；latest=跟 25.12 最新（不推荐）；40 位 SHA=测试构建（不发 Release）'
+        description: '上游：pinned=用 config/upstream.lock（默认，tag 也走这个）；latest=跟 25.12 最新；40 位 SHA=构建指定版本。三种模式编译成功都会发 Release'
         required: false
         default: 'pinned'
       hardening:
@@ -31,9 +31,9 @@ env:
   # 用你自己的 fork：上游改名/删库/强推都影响不到你，以后想打 patch 也直接在这里改。
   SOURCE_REPO: cczhao12/immortalwrt-mt798x-rebase
   # 默认 pinned：用 config/upstream.lock 里已验证出过包的 SHA，构建输入固定、可复现。
-  #   pinned -> 用 upstream.lock（默认，正式构建并发 Release）
-  #   40 位  -> 用指定 SHA 做测试构建，只产 artifact，不发 Release
-  #   留空   -> 解析 25.12 分支最新 HEAD（只在 fork 刚 sync、想试探时用）
+  #   pinned -> 用 upstream.lock（默认，构建成功并发 Release）
+  #   40 位  -> 用指定 SHA 构建，同样发 Release（个人自用库，编译成功即发包）
+  #   留空   -> 解析 25.12 分支最新 HEAD（只在 fork 刚 sync、想跟最新时用）
   UPSTREAM_BRANCH: '25.12'
   UPSTREAM_LOCK_FILE: config/upstream.lock
   TZ: Asia/Shanghai
@@ -106,8 +106,8 @@ jobs:
                 || { echo "upstream_ref 只能是 pinned、40 位小写 SHA，或留空" >&2; exit 1; }
               TARGET="$REF"
               MODE=test
-              RELEASE=false
-              echo "测试构建: ${TARGET}（不会发布 Release）"
+              RELEASE=true
+              echo "指定 SHA 构建: ${TARGET}（同样发布 Release）"
               ;;
           esac
           git init openwrt

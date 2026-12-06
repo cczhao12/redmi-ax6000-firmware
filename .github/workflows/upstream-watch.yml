@@ -61,7 +61,7 @@ jobs:
           - 这只是一个“可以升级了”的信号。
 
           升级步骤:
-          1. workflow_dispatch 用 \`upstream_ref=${NEW}\` 做测试构建（只产 artifact、不发 Release）
+          1. workflow_dispatch 用 \`upstream_ref=${NEW}\` 构建（编译成功直接发 Release）
           2. 完整编译成功、上机正常后，把 config/upstream.lock 改成 \`${NEW}\`
           3. 同步检查 config/feeds.lock 与 config/ax6000.config
           EOF

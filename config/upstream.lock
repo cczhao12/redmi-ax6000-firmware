@@ -7,12 +7,12 @@
 #   - MTK feeds merge 到 2026-12-04（mt7986/mt7981 eMMC、eth SER/GDM hang 修复、
 #     HNAT WiFi TID DSCP、memdump 系列）
 # 配套 config/feeds.lock 用同一提交时刻（until=2026-12-04T13:35:24Z）的 feeds HEAD。
-# 该 SHA 需先跑一次 upstream_ref=<SHA> 测试构建（只产 artifact、未发 Release），
-# 上机验证通过后才转为正式 pinned。
+# 该 SHA 已通过 run #31 构建成功并上机验证（产物已确认）。
 #
 # 升级流程：
 #   1. 在 GitHub 上 sync fork（或把某个上游 commit push 进去）
-#   2. workflow_dispatch 用 upstream_ref=<新 SHA> 做测试构建（只产 artifact、不发 Release）
+#   2. workflow_dispatch 用 upstream_ref=<新 SHA> 构建（编译成功直接发 Release，
+#      个人自用库不走"先测后发"两步）
 #   3. 完整编译成功、上机正常后改这里，并用 until=<新提交时刻> 重新锁 config/feeds.lock
 # 格式: 一行 40 位小写 commit SHA
 573c5cd287b2a27308f187903c288f0292b81946

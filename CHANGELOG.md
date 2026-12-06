@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-06 — 上机修复：MaoFan 主题两个集成 bug（run #31 发现）
+
+上机发现界面不对劲，SSH 排查定位两处，均已修复到仓库：
+
+1. **主题注册值变成重复列表**：maofan 包自带 uci-defaults 已 `set luci.themes.Maofan`，
+   `99-ax6000-defaults` 又 `add_list` 追加了一次，值变成两元素列表，
+   LuCI 主题解析失败回退 bootstrap（表现为 maofan 仪表盘 + bootstrap 外壳）。
+   → 改为 `uci -q set`（单值字符串）；`mediaurlbase` 覆盖条件里移除已含 maofan 的分支。
+2. **maofan-collector 起不来**：上游仓库的 init 脚本带 644 权限（tarball 原样保留），
+   OpenWrt 打包不补执行位，装进固件后 `Permission denied`，实时速率/流量无数据。
+   → `scripts/fetch-maofan.sh` 注入后统一 `chmod 0755` init.d / uci-defaults / libexec。
+
+当前路由器已手动修复（uci 单值化 + collector 权限修正并 enable）。
+**v2026.12.06-573c5cd-6c7deaf Release 含这两个 bug**，恢复出厂/新刷会复现；修复版需重编译。
+
 ## 2026-12-06 — 流程简化：指定 SHA 构建也直接发 Release
 
 - `upstream_ref` 填 40 位 SHA 的模式从"只产 artifact"改为**编译成功直接发 Release**。

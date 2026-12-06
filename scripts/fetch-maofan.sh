@@ -81,7 +81,13 @@ for p in $MAOFAN_PACKAGES; do
   [ -f "$DEST/$p/Makefile" ] || { echo "FAIL: $DEST/$p/Makefile 缺失，注入不完整" >&2; exit 1; }
 done
 
-echo "OK: maofan v$MAOFAN_VERSION 已注入 $DEST"
+# 上游仓库的 init 脚本带的是 644（GitHub tarball 原样保留），OpenWrt 打包不会补执行位，
+# 装进固件后 maofan-collector 起不来（2026-12-06 run #31 上机踩坑）。注入后统一修权限。
+find "$DEST" -path "*/root/etc/init.d/*" -type f -exec chmod 0755 {} +
+find "$DEST" -path "*/root/etc/uci-defaults/*" -type f -exec chmod 0755 {} +
+find "$DEST" -path "*/root/usr/libexec/*" -type f -exec chmod 0755 {} +
+
+echo "OK: maofan v$MAOFAN_VERSION 已注入 $DEST (init/uci-defaults/libexec 权限已修正)"
 echo "MAOFAN_THEME_VERSION=$MAOFAN_VERSION"
 echo "MAOFAN_COMMIT=$MAOFAN_COMMIT"
 echo "MAOFAN_TARBALL_SHA256=$MAOFAN_TARBALL_SHA256"

@@ -108,14 +108,17 @@ uci -q commit wireless
 
 # ---------------------------------------------------------------- LuCI 默认主题
 # 固件内置 MaoFan（v1.1.0 起），首启显式切换；uci-defaults 只在首启跑一次，
-# 这里每次升级都兜底（仅当当前值确实是 argon/bootstrap 时才覆盖，已手改不动）。
+# 这里每次升级都兜底（仅当当前值确实是 argon/bootstrap 系默认时才覆盖，已手改不动）。
 case "$(uci -q get luci.main.mediaurlbase)" in
   ''|/luci-static/argon|/luci-static/bootstrap|/luci-static/bootstrap-dark|\
-  /luci-static/bootstrap-light|/luci-static/maofan)
+  /luci-static/bootstrap-light)
     uci -q set luci.main.mediaurlbase='/luci-static/maofan'
     ;;
 esac
-uci -q add_list luci.themes.Maofan='/luci-static/maofan' 2>/dev/null || true
+# 注册主题条目必须用 set（单值字符串），不能用 add_list——
+# maofan 包自带的 uci-defaults 已经 set 过一次，再 add_list 会把值变成
+# 两元素列表，LuCI 主题解析失败直接回退 bootstrap（2026-12-06 run #31 上机踩坑）。
+uci -q set luci.themes.Maofan='/luci-static/maofan'
 uci -q commit luci
 
 # Argon 已移除：清掉它注册的主题项和遗留配置，避免主题选择器里出现死条目

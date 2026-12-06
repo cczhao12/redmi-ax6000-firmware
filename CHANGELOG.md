@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-06 — 上游跟进 + LuCI 主题换 MaoFan
+
+**上游跟进（upstream.lock 458d2f7e → 573c5cd2）**
+
+- ImmortalWrt 跟到 openwrt-25.12 官方 tip（7e9c221a）：内核 6.12.113 → 6.12.118、
+  dnsmasq CVE 修复（两次 cherry-pick）、linux-firmware 20261019、px5g 证书扩展修复。
+- MTK feeds merge 到 2026-12-04：mt7986 / mt7981 eMMC 支持、eth 驱动
+  （FE 杂项中断重构消除 NETSYS SER 误触发、GDM Tx hang 覆盖更多 TXPAR 状态、
+  RX 统计与 DIM 并发修复）、HNAT WiFi TID 跟随 DSCP、memdump 大系列（~20 commits）、
+  WiFi8/mac80211 autobuild 准备。
+- feeds.lock 重锁到 2026-12-04T13:35:24Z 时刻；luci feed 内 luci-theme-argon
+  仍有维护（PKG_RELEASE 20261113），本仓库按需求不再使用。
+
+**LuCI 主题：Argon → MaoFan（猫点饭）**
+
+- 新增 `scripts/fetch-maofan.sh`：huladabang/luci-theme-maofan v1.1.0
+  （tag v1.1.0 = fdb4a231），固定 commit + tarball SHA256 双重校验，
+  注入 `package/maofan/` 四个包（theme / app / data / stun），
+  build 与 pr-check workflow 都在 defconfig 前调用。
+- config：`luci-theme-argon=y` 换成 maofan 四件套；argon 移入禁止清单
+  （含 luci-app-argon-config——它打包在主题包内，随主题一并消失）。
+- `99-ax6000-defaults` 新增主题段：首启/升级把 argon/bootstrap 系默认切到
+  `/luci-static/maofan`，用户手选的主题不覆盖；清理 Argon 注册项与
+  `/etc/config/argon` 残留。
+- `validate-config.sh`：maofan 加关键键硬断言；config 选了 maofan 时
+  静态检查注入脚本与钉死信息完整。
+- nlbwmon 不装（仪表盘自动回退内核 conntrack 统计）；maofan-data 依赖的
+  ucode/fs/ubus/uci/rpcd 固件里都有。
+
+
 ## 2026-11-18 — 修正前缀解析与并发（脚本重写）
 
 上一版上机后又发现两个问题：

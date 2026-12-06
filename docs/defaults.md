@@ -164,3 +164,18 @@ root 的 shadow 口令字段为空，或以 ! / * 开头（锁定），或 /etc/
 - 自定义 IPv6 放行规则（例如 `fn`，dest_port 36353-36354）——不放进仓库。
 - 5G 信道/带宽——不锁，沿用设备默认。
 - MTK 厂商调试选项（WARP_DBG / WARP_MEMORY_LEAK_DBG / ATE / AIR_MONITOR / ICAP / SPECTRUM）——会影响闭源 WiFi 驱动编译，需单独一轮完整编译 + 上机验证，本轮不动。
+
+## LuCI 主题
+
+| UCI / 文件 | 值 | 条件 |
+|---|---|---|
+| `luci.main.mediaurlbase` | `/luci-static/maofan` | 仅当为空、仍是 argon/bootstrap 系默认、或已是 maofan；用户手选的其它主题（如 argon-dark）不覆盖 |
+| `luci.themes.Maofan` | `/luci-static/maofan` | 每次 `add_list`（主题选择器条目） |
+| `luci.themes.Argon` / `ArgonDark` | 删除 | 每次（Argon 已移除，避免主题选择器死条目） |
+| `/etc/config/argon` | 删除 | 每次存在即删（Argon 配置残留） |
+| `/tmp/luci-indexcache.*` | 删除 | 每次刷新菜单缓存 |
+
+固件源码包通过 `scripts/fetch-maofan.sh` 在 defconfig 前注入（huladabang/luci-theme-maofan v1.1.0，
+固定 commit `fdb4a231`，tarball SHA256 校验）。maofan 包自带的 uci-defaults 只注册不激活，
+默认切换由 `99-ax6000-defaults` 统一控制。卸载 `luci-theme-maofan` 时其 postrm 会自动回退到
+bootstrap（luci-light 依赖链自带）。

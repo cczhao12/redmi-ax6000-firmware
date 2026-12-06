@@ -52,6 +52,18 @@ grep -Fq 'ifupdate' files/etc/hotplug.d/iface/90-nas-v6 \
   || fail '90-nas-v6 缺少 ifupdate 触发'
 ok '固件脚本静态校验'
 
+# ---------------------------------------------------------------- 1b. MaoFan 主题集成
+# config 显式选了 maofan 时，注入脚本必须存在且钉死信息完整（defconfig 之前注入是硬前提）。
+if grep -Fxq 'CONFIG_PACKAGE_luci-theme-maofan=y' config/ax6000.config; then
+  [ -f scripts/fetch-maofan.sh ] || fail 'config 选了 maofan 但缺少 scripts/fetch-maofan.sh'
+  sh -n scripts/fetch-maofan.sh || fail 'fetch-maofan.sh 语法错误'
+  grep -Eq '^MAOFAN_COMMIT=[0-9a-f]{40}$' scripts/fetch-maofan.sh \
+    || fail 'fetch-maofan.sh 缺少 MAOFAN_COMMIT（40 位 SHA）'
+  grep -Eq '^MAOFAN_TARBALL_SHA256=[0-9a-f]{64}$' scripts/fetch-maofan.sh \
+    || fail 'fetch-maofan.sh 缺少 MAOFAN_TARBALL_SHA256（64 位 hex）'
+  ok 'MaoFan 集成静态校验'
+fi
+
 # ---------------------------------------------------------------- 2. 包清单
 for f in config/required-packages.txt config/forbidden-packages.txt; do
   [ -f "$f" ] || fail "缺少 $f"
@@ -127,7 +139,8 @@ if [ -n "$CONFIG" ]; then
   for key in \
     'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_xiaomi_redmi-router-ax6000-mtkuboot=y' \
     'CONFIG_MTK_MT_WIFI_DRIVER_VERSION_7673=y' \
-    'CONFIG_MTK_MGMT_TXPWR_CTRL=y'; do
+    'CONFIG_MTK_MGMT_TXPWR_CTRL=y' \
+    'CONFIG_PACKAGE_luci-theme-maofan=y'; do
     grep -Fxq "$key" "$CONFIG" || fail "关键配置漂移: ${key} 不在 ${CONFIG}"
   done
 

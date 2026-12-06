@@ -140,6 +140,17 @@ jobs:
           done
           echo "MT_WIFI_PATCH_SHA256=$(sha256sum "$SRC" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
+      # LuCI 主题 MaoFan：固定 commit + tarball SHA256 注入 package/maofan/。
+      # 必须在 make defconfig 之前跑，否则 CONFIG_PACKAGE_luci-theme-maofan 等键会被丢弃。
+      - name: 注入 MaoFan 主题包
+        id: maofan
+        run: |
+          set -euo pipefail
+          sh scripts/fetch-maofan.sh openwrt | tee maofan-env.txt
+          grep -E '^MAOFAN_' maofan-env.txt >> "$GITHUB_ENV"
+          echo "version=$(grep '^MAOFAN_THEME_VERSION=' maofan-env.txt | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(grep '^MAOFAN_COMMIT=' maofan-env.txt | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
       - name: 计算版本号
         id: meta
         env:
@@ -162,9 +173,9 @@ jobs:
           path: |
             openwrt/dl
             openwrt/.ccache
-          key: dl-${{ steps.src.outputs.sha }}-${{ hashFiles('config/feeds.lock', 'config/ax6000.config') }}
+          key: dl-${{ steps.src.outputs.sha }}-${{ steps.maofan.outputs.commit }}-${{ hashFiles('config/feeds.lock', 'config/ax6000.config') }}
           restore-keys: |
-            dl-${{ steps.src.outputs.sha }}-
+            dl-${{ steps.src.outputs.sha }}-${{ steps.maofan.outputs.commit }}-
 
       - name: 更新 feeds 并按 lock 锁定
         run: |
@@ -216,6 +227,8 @@ jobs:
             echo "UPSTREAM_MODE=${UPSTREAM_MODE:-latest}"
             echo "HARDENING=${HARDENING:-on}"
             echo "MT_WIFI_PATCH_SHA256=${MT_WIFI_PATCH_SHA256:-none}"
+            echo "MAOFAN_THEME_VERSION=${MAOFAN_THEME_VERSION:-none}"
+            echo "MAOFAN_COMMIT=${MAOFAN_COMMIT:-none}"
             echo "BUILD_DATE=${BUILD_DATE}"
           } > "$DEST"/etc/ax6000-build-info
 
@@ -344,6 +357,8 @@ jobs:
             echo "UPSTREAM_MODE=${UPSTREAM_MODE:-latest}"
             echo "HARDENING=${{ inputs.hardening || 'on' }}"
             echo "MT_WIFI_PATCH_SHA256=${MT_WIFI_PATCH_SHA256:-none}"
+            echo "MAOFAN_THEME_VERSION=${MAOFAN_THEME_VERSION:-none}"
+            echo "MAOFAN_COMMIT=${MAOFAN_COMMIT:-none}"
             echo "KERNEL=$(grep -m1 '^CONFIG_KERNEL_VERSION=' ../openwrt/.config || true)"
             echo "WIFI_DRIVER=$(grep -m1 '^CONFIG_MTK_MT_WIFI_DRIVER_VERSION_' ../openwrt/.config || true)"
             echo "WIFI_FIRMWARE=$(grep -m1 '^CONFIG_MTK_MT_WIFI_FIRMWARE_PATH_MT7986=' ../openwrt/.config || true)"

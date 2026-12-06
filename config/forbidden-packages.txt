@@ -20,6 +20,9 @@ etherwake
 wol
 
 luci-theme-bootstrap-mod
+# Argon 已按需求移除（含打包在主题包内的 argon-config 设置页），不要被依赖链拉回
+luci-theme-argon
+luci-app-argon-config
 # nft-compat 会拉 kmod-nf-ipt -> 需要 ip_tables.ko，而上游内核配置没编它；fw4 用不到
 kmod-nft-compat
 kmod-nf-ipt

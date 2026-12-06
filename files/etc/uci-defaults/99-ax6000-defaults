@@ -106,6 +106,25 @@ for s in $(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\
 done
 uci -q commit wireless
 
+# ---------------------------------------------------------------- LuCI 默认主题
+# 固件内置 MaoFan（v1.1.0 起），首启显式切换；uci-defaults 只在首启跑一次，
+# 这里每次升级都兜底（仅当当前值确实是 argon/bootstrap 时才覆盖，已手改不动）。
+case "$(uci -q get luci.main.mediaurlbase)" in
+  ''|/luci-static/argon|/luci-static/bootstrap|/luci-static/bootstrap-dark|\
+  /luci-static/bootstrap-light|/luci-static/maofan)
+    uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+    ;;
+esac
+uci -q add_list luci.themes.Maofan='/luci-static/maofan' 2>/dev/null || true
+uci -q commit luci
+
+# Argon 已移除：清掉它注册的主题项和遗留配置，避免主题选择器里出现死条目
+uci -q delete luci.themes.Argon
+uci -q delete luci.themes.ArgonDark
+[ -f /etc/config/argon ] && { rm -f /etc/config/argon; }
+uci -q commit luci
+rm -f /tmp/luci-indexcache.* 2>/dev/null
+
 # ---------------------------------------------------------------- uhttpd
 listen="$(uci -q get uhttpd.main.listen_http)"
 case "$listen" in

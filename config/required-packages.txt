@@ -16,7 +16,11 @@ luci-i18n-autoreboot-zh-cn
 luci-app-ttyd
 ttyd
 luci-i18n-ttyd-zh-cn
-luci-theme-argon
+# LuCI 主题：MaoFan 替换 Argon；源码由 scripts/fetch-maofan.sh 在 defconfig 前注入
+luci-theme-maofan
+luci-app-maofan
+maofan-data
+maofan-stun
 
 kmod-mediatek_hnat
 hnat-detect

@@ -8,7 +8,9 @@
 - **Linux kernel**：GPL-2.0；源码由上游构建时拉取。
 - **MediaTek `mt_wifi` / WARP / 相关 firmware binary**：来自上游 `chasey-dev/immortalwrt-mt798x-rebase`，可能包含厂商 binary/firmware blob；再分发条款请自行复核上游和厂商许可证。
 - **LuCI / packages / routing / telephony / video feeds**：各包自带 LICENSE；见 `feeds/<name>/` 和包元数据。
-- **luci-theme-argon**：按其上游许可证。
+- **luci-theme-maofan / luci-app-maofan / maofan-data / maofan-stun**（MaoFan 猫点饭主题）：
+  Apache-2.0，源码 huladabang/luci-theme-maofan（固定 v1.1.0 commit，scripts/fetch-maofan.sh 注入）；
+  其中保留了 OpenWrt 官方 luci-theme-bootstrap 的兼容样式与署名，见 MaoFan 仓库的 NOTICE。
 - **OpenSSH / Dropbear / dnsmasq / nftables / zram 等**：各上游许可证。
 
 本仓库不声称拥有上述第三方代码或 binary 的版权。  

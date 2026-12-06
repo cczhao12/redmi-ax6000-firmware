@@ -73,6 +73,10 @@ jobs:
           done < ../config/feeds.lock
           ./scripts/feeds install -a
 
+      # 与 build 一致：maofan 包在 defconfig 之前注入，否则 CONFIG 键会被丢弃
+      - name: 注入 MaoFan 主题包
+        run: sh scripts/fetch-maofan.sh openwrt
+
       - name: 生成 defconfig 并断言
         run: |
           set -euo pipefail

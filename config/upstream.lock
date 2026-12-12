@@ -1,13 +1,15 @@
 # 钉死的上游 commit。workflow 默认 upstream_ref=pinned 时读这一行。
 #
 # 这个 SHA 是 cczhao12/immortalwrt-mt798x-rebase（自己的 fork）的 25.12 HEAD。
-# 2026-12-06 通过 GitHub "Sync fork"（merge-upstream，fast-forward）与上游同步：
+# 2026-12-12 通过 GitHub "Sync fork"（merge-upstream，fast-forward）与上游同步：
 #   - ImmortalWrt 部分跟到官方 openwrt-25.12 tip（7e9c221a，内核 6.12.118、
 #     dnsmasq CVE 修复、linux-firmware 20261019）
 #   - MTK feeds merge 到 2026-12-04（mt7986/mt7981 eMMC、eth SER/GDM hang 修复、
 #     HNAT WiFi TID DSCP、memdump 系列）
-# 配套 config/feeds.lock 用同一提交时刻（until=2026-12-04T13:35:24Z）的 feeds HEAD。
-# 该 SHA 已通过 run #31 构建成功并上机验证（产物已确认）。
+# config/feeds.lock 保持 2026-12-04 时刻不变：本次增量 5 个提交都在开源树
+# package/mtk/applications/mtwifi-cfg-ucode，不涉及 feeds。
+# 上一次同步 573c5cd2 已通过 run #33 构建发包；本次增量 5 个提交均为
+# mtwifi-cfg-ucode 改进（LuCI 管理面，不动内核/驱动/HNAT），feeds 不受影响。
 #
 # 升级流程：
 #   1. 在 GitHub 上 sync fork（或把某个上游 commit push 进去）
@@ -15,4 +17,4 @@
 #      个人自用库不走"先测后发"两步）
 #   3. 完整编译成功、上机正常后改这里，并用 until=<新提交时刻> 重新锁 config/feeds.lock
 # 格式: 一行 40 位小写 commit SHA
-573c5cd287b2a27308f187903c288f0292b81946
+974dbf44040bc1cfab57611729da0f231f8e68ae

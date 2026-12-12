@@ -1,4 +1,17 @@
 # Changelog
+## 2026-12-12 — MaoFan 主题改跟最新 tag（v1.1.0 → v1.2.0）
+
+- `scripts/fetch-maofan.sh` 版本策略从"钉死 v1.1.0 commit+SHA256"改为
+  **默认跟最新 tag**（楠哥定的规矩）：构建时解析 origin 最新 tag、
+  下载注入、tag/commit/tarball SHA256 写进 GITHUB_ENV 与 BUILD_INFO 可追溯；
+  想钉死版本把脚本里 `MAOFAN_TAG` 写死即可。
+- 注入后 chmod 0755 逻辑保留（init/uci-defaults/libexec 执行位修复，坑 #2）。
+- validate-config.sh 的 maofan 静态检查相应更新（检查 MAOFAN_TAG/resolve_tag/chmod，
+  不再找钉死的 COMMIT/SHA256 行）。
+- 本次构建注入 v1.2.0（tag 54b7452）：Web 一键升级、Wi-Fi 7 CLI 回退、IPv6 归属、
+  进度条/菜单/UI 修复、自定义访问与 15 图标、4K Bing 壁纸等（+1897 行）。
+- 配套：上游同步 974dbf4404（mtwifi-cfg-ucode 5 commits）在同一构建里完成。
+
 
 ## 2026-12-06 — 上机修复：MaoFan 主题两个集成 bug（run #31 发现）
 

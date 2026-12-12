@@ -175,7 +175,7 @@ root 的 shadow 口令字段为空，或以 ! / * 开头（锁定），或 /etc/
 | `/etc/config/argon` | 删除 | 每次存在即删（Argon 配置残留） |
 | `/tmp/luci-indexcache.*` | 删除 | 每次刷新菜单缓存 |
 
-固件源码包通过 `scripts/fetch-maofan.sh` 在 defconfig 前注入（huladabang/luci-theme-maofan v1.1.0，
-固定 commit `fdb4a231`，tarball SHA256 校验）。maofan 包自带的 uci-defaults 只注册不激活，
+固件源码包通过 `scripts/fetch-maofan.sh` 在 defconfig 前注入（huladabang/luci-theme-maofan，
+**默认跟最新 tag**，构建时解析并把 tag/commit/SHA256 写进 BUILD_INFO 可追溯）。maofan 包自带的 uci-defaults 只注册不激活，
 默认切换由 `99-ax6000-defaults` 统一控制。卸载 `luci-theme-maofan` 时其 postrm 会自动回退到
 bootstrap（luci-light 依赖链自带）。

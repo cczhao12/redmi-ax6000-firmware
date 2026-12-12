@@ -35,8 +35,8 @@
   openssh-keygen/libfido2/libcbor/libevdev/libudev-zero、
   `luci-theme-bootstrap-mod`、`kmod-ifb` 全部不装。
 - **移除 WOL**（`luci-app-wol` / `luci-i18n-wol-zh-cn` / `etherwake`）。
-- **LuCI 主题**：MaoFan（猫点饭）v1.1.0 替换 Argon。`scripts/fetch-maofan.sh` 固定
-  commit + tarball SHA256 注入 `package/maofan/`（不动 fork，defconfig 前注入）；
+- **LuCI 主题**：MaoFan（猫点饭）替换 Argon。`scripts/fetch-maofan.sh` **默认跟最新 tag**
+  注入 `package/maofan/`（不动 fork，defconfig 前注入；版本/SHA256 写进 BUILD_INFO）；
   Argon 的「Argon 主题设置」页打包在 `luci-theme-argon` 包内，随主题一并移除。
 - `hnat-detect` / `mtk-smp` 显式锁定（MT7986 的 HNAT 检测与 SMP 调优）。
 - `CONFIG_CCACHE=y`、`CONFIG_PKG_RELRO_FULL=y`、`CONFIG_PKG_CHECK_FORMAT_SECURITY=y`、

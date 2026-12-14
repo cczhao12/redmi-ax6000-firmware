@@ -45,11 +45,15 @@ MAC 存在设备的 `/etc/config/ax6000`，**不进这个仓库**——仓库是
 
 | 顺序 | 做法 | 覆盖什么 |
 |---|---|---|
-| 1 | 邻居表里 **lladdr 等于该 MAC**、且落在当前前缀内的地址 | 一般情况；顺带兼容不用 EUI-64 的设备 |
+| 1 | 邻居表里 **lladdr 等于该 MAC**、且 /64 键落在委派块（含 br-lan 前缀）内的地址 | 一般情况；顺带兼容不用 EUI-64 的设备 |
 | 2 | `当前前缀 + EUI-64(MAC)` | 邻居表为空 / NAS 刚上电还没完成 SLAAC |
 | 3 | `当前前缀 + ax6000.nas.suffix` | 想在 NAS 侧关掉 EUI-64 时，显式指定后缀 |
 
 三步都是**确定性**的，不需要猜，也不需要试。
+
+> NAS 侧保持 EUI-64 开启（2026-12-14 决策）：第 2 步兜底依赖"MAC 可推出后缀"，
+> 换成 stable-privacy 后缀会随前缀变化，兜底失效；而 EUI-64 的"暴露 MAC"在
+> 端口本来就开放的场景下没有实际增量风险。
 
 ### 2.4 可达性不是身份
 
@@ -90,8 +94,9 @@ PPPoE 重拨 -> ISP 下发新 PD -> netifd 更新 wan_6 / br-lan -> ifupdate 事
    |
    v /etc/hotplug.d/iface/90-nas-v6（抢锁）
    v /usr/sbin/nas-v6-firewall
-   |- 读 br-lan 当前公网前缀（跳过 ULA / deprecated），norm6 归一化
-   |- 邻居表按 lladdr 找该 MAC 在当前前缀内的地址
+   |- 读 br-lan 当前公网前缀（跳过 ULA / deprecated）+ ubus 委派前缀（含 /56 /60）
+   |- PREFIX_KEYS 按真实掩码变长生成
+   |- 邻居表按 lladdr 找该 MAC 在委派块内的地址（前缀通配匹配）
    |- 没有则用 当前前缀 + EUI-64(MAC)
    |- 与现有 dest_ip 归一化比较，不同才写
    '- uci set -> uci commit -> fw4 reload -> logger
@@ -106,6 +111,7 @@ PPPoE 重拨 -> ISP 下发新 PD -> netifd 更新 wan_6 / br-lan -> ifupdate 事
 | v3 | 加前缀校验 + ping 校验 + EUI-64 兜底 + 定时器 | 解决旧前缀残留 |
 | v4 | `norm6` 归一化 + `flock` + 沿用当前值 | 修压缩地址错位、并发 |
 | v5 | 按 token 定位 lladdr、去掉"ping 当身份"、TOFU 钉 MAC、过滤 deprecated、单次执行加超时 | 见下 |
+| v6 | 修 awk 分号 bug（lan_prefixes）；新增委派前缀感知（`delegated_prefixes`） | 见下 |
 
 ### 5.1 v4 里三个真实存在的问题
 
@@ -133,6 +139,48 @@ v5 改成按 token 定位 `lladdr`，两种输出都能正确匹配。
 **3. `lan_prefixes` 不过滤 `deprecated`。** 前缀轮换时旧 /64 仍以 `deprecated`
 挂在 br-lan 上（`valid_lft` 未到期），v4 把它当作"当前持有"，
 规则会被钉在废弃前缀上，要等旧前缀彻底过期才自愈。
+
+### 5.2 v5 里两个真实存在的问题（2026-12-14 上机定位）
+
+**1. `lan_prefixes` 的 awk 分号把过滤条件拆成了两条独立规则。**
+
+```sh
+# 错误：'$1 == "inet6"; $0 !~ /deprecated/ {...}'
+awk '$1 == "inet6"; $0 !~ /deprecated/ { split($2, a, "/"); print a[1] }'
+# 正确：两条 pattern 必须是合取
+awk '$1 == "inet6" && $0 !~ /deprecated/ { split($2, a, "/"); print a[1] }'
+```
+
+awk 里 `;` 分隔两条规则：`$1 == "inet6"` 这条没有 action（打印整行），
+`$0 !~ /deprecated/ {...}` 这条对**每一行**（包括 `2: br-lan:`、
+`valid_lft 183069sec`、`valid_lft forever`）都执行。垃圾行经 `pfx_text`
+"归一化"后变成 `br-l:an00:0:0` 这类伪前缀混进 `PREFIXES`。
+
+这不是理论风险：2026-12-12 前缀更换时（`240e:341:9b1b:2200` → 新前缀），
+兜底分支拿伪前缀拼出 `br-l:an00:0:0:e63a:...` 写进 `dest_ip`，
+36353-36354 端口对外失联约 13 小时，直到 NAS 重新出现在邻居表才自愈。
+日志里留下两条 `dest_ip ... -> br-l:an00:0:0:...` 记录可复盘。
+
+**2. 前缀匹配写死 /64，忽略委派块的真实掩码。**
+
+`pfx_key()` 固定取 32 位十六进制的前 16 位（/64）。但 LAN 持有的是从
+PD（本例 /56）切出的 **/60**——`ip -6 addr` 显示 `/60`，脚本却按 /64 截。
+设备只要落在 /60 内第一个 /64 之外（例如 `…:b100::/64`），
+前缀校验必失败、错走 EUI-64 兜底。
+
+v6 修复：新增 `delegated_prefixes()`，从 ubus（`network.interface.*` 的
+`ipv6-prefix` / `ipv6-prefix-assignment`）读取委派值及其**真实掩码**，
+`PREFIX_KEYS` 按掩码变长生成（/64=16 位、/60=15 位、/56=14 位）；
+`addr_of_mac` 改为前缀通配匹配（邻居地址的 /64 键以任一存储键开头即命中）。
+
+> 实现注意（都已实测踩过）：
+> - ubus JSON 里 `"local-address"` 这类**键名**也由十六进制合法字符组成，
+>   用 `gsub(/[^0-9A-Fa-f:]/, "")` 清洗会把键名混进值（`adde:240e:…`）；
+>   必须用 `match()` / `RSTART` 精确截取 `"address": "..."` 的引号内内容。
+> - `delegated_prefixes` 输出 `<address> <mask>` 两词一行，消费时不能
+>   `for x in $DP`（空格把行拆散），要用 `set -- $DP` + `while [ $# -ge 2 ]` 成对取。
+> - 两个修复都在真机上做过五轮干跑（真实环境 / 子前缀键 / 端到端 / 回归一致 /
+>   垃圾行注入）后才部署。
 
 ## 6. 运维
 

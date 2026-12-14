@@ -1,4 +1,32 @@
 # Changelog
+## 2026-12-14 — nas-v6-firewall v6：修 awk 分号 bug + 委派前缀感知
+
+上机定位并修复 NAS IPv6 放行脚本（`files/usr/sbin/nas-v6-firewall`）两个真实问题，
+修复已先在路由器上部署验证（五轮干跑），本次同步进仓库随固件分发：
+
+1. **`lan_prefixes` 的 awk 分号 bug（严重，曾致 13 小时失联）**
+   `'$1 == "inet6"; $0 !~ /deprecated/ {...}'` 的 `;` 把两条 pattern 拆成独立规则，
+   第二条对每一行都执行，`2: br-lan:` / `valid_lft 183069sec` 等垃圾行被"归一化"成
+   伪前缀混进 `PREFIXES`。2026-12-12 前缀更换时兜底分支拼出 `br-l:an00:0:0:…`
+   写进 `dest_ip`，36353-36354 对外失联约 13 小时（设备日志留有两条记录）。
+   → 改为 `&&` 合取。
+2. **前缀匹配写死 /64，忽略委派块真实掩码**
+   PD 是 /56、LAN 切块是 /60，设备落在第一个 /64 之外时前缀校验必失败、错走兜底。
+   → 新增 `delegated_prefixes()`（ubus 读 `ipv6-prefix` / `ipv6-prefix-assignment`
+   的 address+mask），`PREFIX_KEYS` 按真实掩码变长（/64=16位、/60=15位、/56=14位），
+   `addr_of_mac` 改前缀通配匹配。
+
+实现踩坑（文档已记）：ubus JSON 键名（如 `"local-address"`）也是十六进制合法字符，
+`gsub` 清洗会污染值，必须 `match()/RSTART` 截取；`<address> <mask>` 两词行不能用
+`for` 逐行消费，需 `set -- $DP` 成对取。
+
+同时确认两件事（不改代码）：
+- NAS 侧 **EUI-64 保持开启**（兜底推导依赖 MAC；stable-privacy 后缀随前缀变，兜底会失效）。
+- NAS 邻居条目带 `router` 标志来自其内核 `forwarding=1`（Docker），280s 被动抓包零 RA，
+  非路由器行为，无实际影响。
+
+`docs/ipv6-port-forwarding.md` 新增 §5.2 与 v6 演进条目；README 实现细节节同步。
+
 ## 2026-12-12 — MaoFan 主题改跟最新 tag（v1.1.0 → v1.2.0）
 
 - `scripts/fetch-maofan.sh` 版本策略从"钉死 v1.1.0 commit+SHA256"改为

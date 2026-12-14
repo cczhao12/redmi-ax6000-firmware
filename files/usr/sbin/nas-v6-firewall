@@ -81,15 +81,47 @@ ping_ok() {
 }
 
 # br-lan 当前持有的公网 /64（跳过 ULA 与已废弃的前缀）
+# 修复(2026-12-14)：原写法 awk '$1 == "inet6"; $0 !~ /deprecated/ {...}' 的分号
+# 把两条 pattern 拆成了独立规则，第二条对每一行（包括 "2: br-lan:"、
+# "valid_lft 183069sec"）都执行，曾把 dest_ip 写成 br-l:an00:0:0:... 导致
+# 36354 端口失联约 13 小时（见 12/12 日志）。现在改为 && 合取。
 lan_prefixes() {
 	ip -6 addr show dev "$IFACE" scope global 2>/dev/null |
-		awk '$1 == "inet6"; $0 !~ /deprecated/ { split($2, a, "/"); print a[1] }' |
+		awk '$1 == "inet6" && $0 !~ /deprecated/ { split($2, a, "/"); print a[1] }' |
 		while read -r a; do
 			[ -n "$a" ] || continue
 			p="$(pfx_text "$a")"
 			case "$p" in ""|fc*|fd*) continue ;; esac
 			echo "$p"
 		done | sort -u
+}
+
+# 上游委派的前缀（权威来源，可短于 /64）。
+# 修复(2026-12-14)：新增。wan/wan_6 的 "ipv6-prefix" 是运营商委派值（本机为
+# /56），lan 的 "ipv6-prefix-assignment" 是 netifd 切给 LAN 的块（本机为
+# /60）。用 match() 只取字段值，避免 "local-address" 等键名里的十六进制
+# 字符被误当成地址。输出每行 "<address> <mask>"，供匹配键按真实掩码生成，
+# 使落在委派块内任意子 /64 的邻居地址都能命中。
+delegated_prefixes() {
+	for i in wan wan_6 lan; do
+		ubus call "network.interface.$i" status 2>/dev/null |
+		awk '
+			/"ipv6-prefix/ { inarr = 1; next }
+			/^\t\]/        { inarr = 0 }
+			inarr {
+				line = $0
+				if (match(line, /"address": *"[0-9A-Fa-f:]+"/)) {
+					a = substr(line, RSTART, RLENGTH)
+					gsub(/.*": *"|"$/, "", a)
+				}
+				if (match(line, /"mask": *[0-9]+/)) {
+					m = substr(line, RSTART, RLENGTH)
+					gsub(/[^0-9]/, "", m)
+					if (a != "" && m != "") { print a, m; a = "" }
+				}
+			}
+		'
+	done
 }
 
 # MAC -> EUI-64 后缀：52:54:00:12:34:56 -> 5054:00ff:fe12:3456
@@ -120,7 +152,9 @@ mac_of_ip() {
 			}'
 }
 
-# 按 MAC 在邻居表里找落在当前前缀内的真实地址（可能多条）
+# 按 MAC 在邻居表里找落在当前前缀（含委派块）内的真实地址（可能多条）
+# 修复(2026-12-14)：PREFIX_KEYS 现在混有不同长度的键（/64=16 位、/60=15 位、
+# /56=14 位），改用前缀通配匹配：邻居地址的 /64 键只要以任一存储键开头即命中。
 addr_of_mac() {
 	ip -6 neigh show dev "$IFACE" 2>/dev/null |
 		awk -v mac="$1" '
@@ -133,9 +167,12 @@ addr_of_mac() {
 			}' |
 		while read -r a; do
 			k="$(pfx_key "$a")"
-			case " $PREFIX_KEYS " in
-				*" $k "*) printf '%s\n' "$a" ;;
-			esac
+			[ -n "$k" ] || continue
+			for _ke in $PREFIX_KEYS; do
+				case "$k" in
+					${_ke}*) printf '%s\n' "$a"; break ;;
+				esac
+			done
 		done
 }
 
@@ -146,11 +183,47 @@ disable_rule() {
 		fw4 reload >/dev/null 2>&1 &&
 		log "警告：dest_ip 为空时规则等于对内网全网段放行，已临时 disable $RULE（修好后记得 enabled=1）"
 }
-# ---- 1. 前缀 ----
+# ---- 1. 前缀与匹配键 ----
 PREFIXES="$(lan_prefixes)"
+
+# 合入委派前缀：委派值是"上游到底发了什么"的权威来源，br-lan 地址只是结果。
+# PREFIXES 兜底拼地址用；PREFIX_KEYS 匹配邻居表用（按真实掩码截取长度）。
+# 注意：DP 每行是 "<address> <mask>"，不能用 for 逐行取（空格会把行拆散），
+# 改为把全部词展开进位置参数、按对消费。
+DP="$(delegated_prefixes)"
+set -- $DP
+while [ $# -ge 2 ]; do
+	_a="$1"; _m="$2"; shift 2
+	case "$_m" in ''|*[!0-9]*) continue ;; esac
+	[ "$_m" -ge 8 ] && [ "$_m" -le 64 ] || continue
+	[ $((_m % 4)) -eq 0 ] || continue
+	case "$_a" in ''|fc*|fd*) continue ;; esac
+	_p="$(pfx_text "$_a")"
+	case "$_p" in "") continue ;; esac
+	case "
+$PREFIXES
+" in *"
+$_p
+"*) ;;
+		*) PREFIXES="$PREFIXES
+$_p" ;;
+	esac
+done
+PREFIXES="$(printf '%s\n' "$PREFIXES" | sort -u)"
 [ -n "$PREFIXES" ] || { log "br-lan 没有公网 IPv6 前缀，保持规则不动"; exit 0; }
 
 PREFIX_KEYS="$(for p in $PREFIXES; do printf '%s ' "$(pfx_key "$p")"; done)"
+set -- $DP
+while [ $# -ge 2 ]; do
+	_a="$1"; _m="$2"; shift 2
+	case "$_m" in ''|*[!0-9]*) continue ;; esac
+	[ "$_m" -ge 8 ] && [ "$_m" -le 64 ] || continue
+	[ $((_m % 4)) -eq 0 ] || continue
+	case "$_a" in ''|fc*|fd*) continue ;; esac
+	_k="$(norm6 "$_a" | cut -c1-$((_m / 4)))"
+	case "$_k" in "") continue ;; esac
+	case " $PREFIX_KEYS " in *" $_k "*) ;; *) PREFIX_KEYS="$PREFIX_KEYS $_k" ;; esac
+done
 
 # ---- 2. 规则 ----
 if [ -z "$(uci -q get "firewall.$RULE")" ]; then

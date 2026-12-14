@@ -301,7 +301,7 @@ run #14 在 `编译` 步骤失败，`package/mtk/drivers/mt_wifi` 报
 
 ### 改动
 
-1. **驱动补丁**：新增 `patches/mt_wifi/042-fix-mgmt-txpwr.patch`，workflow 在 checkout
+1. **驱动补丁**：新增 `patches/mt_wifi/041x-fix-mgmt-txpwr.patch`，workflow 在 checkout
    上游后注入 `patches-7672/` 与 `patches-7673/`；补丁 sha256 写入 `BUILD_INFO`。
 2. **驱动 smoke**：`make defconfig` 后先单独跑
    `make package/mtk/drivers/mt_wifi/compile V=s`，把同类错误从「80 分钟后」提前到

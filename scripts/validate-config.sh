@@ -133,8 +133,8 @@ if [ -n "$CONFIG" ]; then
   # wtbl_update_pwr_offset()，却没有 include 声明它的 mt_fmac.h。
   # 开了这个选项就必须带本地补丁，否则会在全量编译末期报 implicit declaration。
   if grep -Fxq 'CONFIG_MTK_MGMT_TXPWR_CTRL=y' "$CONFIG" \
-     && [ ! -f patches/mt_wifi/042-fix-mgmt-txpwr.patch ]; then
-    fail 'CONFIG_MTK_MGMT_TXPWR_CTRL=y 需要 patches/mt_wifi/042-fix-mgmt-txpwr.patch'
+     && [ ! -f patches/mt_wifi/041x-fix-mgmt-txpwr.patch ]; then
+    fail 'CONFIG_MTK_MGMT_TXPWR_CTRL=y 需要 patches/mt_wifi/041x-fix-mgmt-txpwr.patch'
   fi
 
   # 关键键从 warning 升级为硬失败：这几项一旦漂移，问题都要到编译末期才暴露。

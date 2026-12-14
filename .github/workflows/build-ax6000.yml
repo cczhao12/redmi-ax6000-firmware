@@ -131,7 +131,7 @@ jobs:
       - name: 注入本地驱动补丁
         run: |
           set -euo pipefail
-          SRC=patches/mt_wifi/042-fix-mgmt-txpwr.patch
+          SRC=patches/mt_wifi/041x-fix-mgmt-txpwr.patch
           [ -f "$SRC" ] || { echo "缺少 $SRC" >&2; exit 1; }
           for v in 7672 7673; do
             dest="openwrt/package/mtk/drivers/mt_wifi/patches-$v/$(basename "$SRC")"

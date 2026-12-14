@@ -12,7 +12,7 @@
 - **为什么换 7672 也没用**：两份 tarball 都有同样的缺失。
 - **为什么上游没发现**：上游 `defconfig/mt7986-ax6000.config` 也把该选项设为 `y`，
   但没有用这份 defconfig 做全量编译验证。
-- **处理**：本仓库 `patches/mt_wifi/042-fix-mgmt-txpwr.patch`，workflow 在 checkout 上游后
+- **处理**：本仓库 `patches/mt_wifi/041x-fix-mgmt-txpwr.patch`，workflow 在 checkout 上游后
   注入到 `patches-7672/` 与 `patches-7673/`（不改 fork，避免 `Sync fork` 的 fast-forward 冲突）。
   补丁哈希写进 `BUILD_INFO.txt` / `/etc/ax6000-build-info`。
 - **兜底**：若上游代码变动导致补丁应用失败，`WiFi 驱动预编译（smoke）` 步骤会先失败，
@@ -74,7 +74,7 @@ cmm_info.c:19789: error: 'PHY_ICS_MODE' undeclared
 
 **结论**：这 6 个厂商调试项（`WARP_DBG` / `WARP_MEMORY_LEAK_DBG` / `ATE` / `AIR_MONITOR` /
 `ICAP` / `SPECTRUM`）必须保持上游默认 `=y`。关掉换不来可见收益，却会直接打断编译。
-`CONFIG_MTK_MGMT_TXPWR_CTRL=y` 仍然需要 `patches/mt_wifi/042-fix-mgmt-txpwr.patch`，两者独立。
+`CONFIG_MTK_MGMT_TXPWR_CTRL=y` 仍然需要 `patches/mt_wifi/041x-fix-mgmt-txpwr.patch`，两者独立。
 
 ## 7. WiFi 温度显示依赖 wireless-tools（iwpriv）
 

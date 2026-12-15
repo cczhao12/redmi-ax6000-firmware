@@ -1,4 +1,38 @@
 # Changelog
+## 2026-12-15 — 上游跟进 419ca3e1：mt_wifi 新增 8 个安全补丁（057~064）
+
+上游 `chasey-dev/25.12` 从 `b011f5a`（上一次实际构建用的 SHA）前进到 `419ca3e1`，
+11 个提交，全部落在 `package/mtk/drivers/mt_wifi/patches-7673/`，不动内核 / feeds / 配置。
+
+**新增补丁 057~064**
+
+| 编号 | 修复 | 目标 | 性质 |
+|---|---|---|---|
+| 057 | 信道切换 wrapper 改逐子元素无符号长度遍历（原先遇未知子元素直接跳过整个 wrapper，会藏掉带宽切换子元素） | `cmm_sanity.c` | 解析正确性 |
+| 058 | GAS 请求先校验长度并分配事件，再替换 peer（原先失败路径无锁摘链表、定时器遗留） | `gas.c` | 竞态/资源泄漏 |
+| 059 | GAS 初始响应为非 ANQP 协议也写 6 字节固定字段，但原先只为 ANQP 预留空间 | `gas.c` | **堆溢出** |
+| 060 | RRM 邻居报告请求先校验 dialog token 与长度，BSSID 查找限制在已配置 BSS 内 | `rrm.c` `rrm_sanity.c` | 越界 |
+| 061 | `PeerWNMAction()` 先查帧长再读 action code（原先顺序相反） | `wnm.c` | **越界读** |
+| 062 | WNM/GAS 事件缓冲校验 16 位长度回绕与剩余空间 | `gas.c` `wnm.c` | 长度回绕 |
+| 063 | SAE 丢弃 commit 后清本地实例指针（原先站点卡在 `AUTH_FSM_WAIT_SAE` 且无重试定时器） | `sae.c` | **WPA3 连接失败** |
+| 064 | SAE comeback token 哈希允许 index 0（原先把首字节 0 的摘要整个拒掉） | `sae.c` | **WPA3 拿不到 token** |
+
+其中 057/059/062 等取自 hanwckf 的公共补丁（提交信息引用了其 commit），属社区验证过的问题。
+
+**其他 3 个提交**
+- `3940f14`：回退 045/046/050/051/053/054 六个补丁夹带的**纯格式改动**（重缩进、改注释），净 -65 行，功能不变，便于与原始源码 diff
+- `8ec6d67`：FT socket 事件按已配置 BSS 范围校验 `ApIdx`
+- `57ad747`：MBO cellular data capability 元素多需 1 字节，元素在 type 字节结束则跳过
+
+**配套**
+- `config/upstream.lock` 更新为 `419ca3e139f3052a243fed30ae2795552910ac59`。
+  上一次 Release `v2026.12.14-b011f5a-edbbb6b` 用 `b011f5a` 构建但当时未更新 lock，
+  本次一并修正，避免 `pinned` 模式回退到更老的 `974dbf44`（会丢掉 12-13 那 16 个补丁）。
+- `ImmortalWrt` 基线 `openwrt-25.12` 仍为 `7e9c221a`，内核 6.12.118 未变，
+  **`config/feeds.lock` 无需重锁**。
+- 与本地补丁无冲突：`patches/mt_wifi/041x-fix-mgmt-txpwr.patch` 只改
+  `ap_cfg.c` / `cmm_cfg.c`，新补丁改 `cmm_sanity/gas/rrm/wnm/sae`。
+
 ## 2026-12-14 — nas-v6-firewall v6：修 awk 分号 bug + 委派前缀感知
 
 上机定位并修复 NAS IPv6 放行脚本（`files/usr/sbin/nas-v6-firewall`）两个真实问题，

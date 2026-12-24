@@ -9,7 +9,7 @@
 `3d34af8` / `3892b02` 的编译侧改动**全部保留**，包括之前为「提高成功率」回退的那 4 项：
 
 - 上游默认跟 `25.12` 分支最新 HEAD（每次 run 解析 40 位 SHA）
-- feeds 锁到 2026-11-13 各 feed HEAD
+- feeds 锁到 2026-12-23 各 feed HEAD
 - `CONFIG_PKG_CHECK_FORMAT_SECURITY=y`、`CONFIG_PKG_RELRO_FULL=y`、`CONFIG_CCACHE=y`
 - 显式 `CONFIG_PACKAGE_kmod-nft-fullcone=y`
 - 包精简、移除 WOL、`hnat-detect`/`mtk-smp`、BBR 走 cubic
@@ -21,7 +21,7 @@
 | 输入 | 作用 |
 |---|---|
 | `upstream_ref` 留空 | 跟最新 HEAD，正式构建并发 Release（默认） |
-| `upstream_ref=pinned` | 用 `config/upstream.lock` 钉死的 `419ca3e1`（当前值，已出过包的上游） |
+| `upstream_ref=pinned` | 用 `config/upstream.lock` 钉死的 `475b0929`（当前值） |
 | `upstream_ref=<40 位 SHA>` | 指定版本构建，编译成功同样发 Release（个人自用库，不走两步） |
 | `hardening=off` | 临时关掉 `CHECK_FORMAT_SECURITY` / `RELRO_FULL` / `CCACHE` 做 A/B |
 
@@ -285,7 +285,7 @@ uci commit firewall
 
 ### 手动触发
 
-- `upstream_ref=pinned`（**默认**）：用 `config/upstream.lock` 钉死的 `419ca3e1`（自己 fork 的 `25.12` HEAD，2026-12-15 与上游同步，含 mt_wifi 补丁 042~064），构建输入固定、可复现。
+- `upstream_ref=pinned`（**默认**）：用 `config/upstream.lock` 钉死的 `475b0929`（自己 fork 的 `25.12` HEAD，2026-12-24 与上游同步，内核 6.12.122，含 mt_wifi 补丁 042~064），构建输入固定、可复现。
 - `upstream_ref` 填 **40 位小写 SHA**：按该 SHA 构建，编译成功**直接发 Release**。**升级上游走这个入口。**
 - `upstream_ref` 留空：解析 fork 的 `25.12` 最新 HEAD（刚 sync 完想跟最新时用）。
 - `hardening`：`on`（默认，`CHECK_FORMAT_SECURITY`/`RELRO_FULL`/`CCACHE` 全开）/ `off`（临时关这三项定位失败）。
@@ -329,7 +329,7 @@ vYYYY.MM.DD-<上游 sha7>-<本仓库 sha7>
 
 1. 先看「编译错误摘要」和 `make -j1 V=s` 的输出，定位到具体出错的 `.c`/`.ko`。
 2. 用 `hardening=off` 重跑：判定是不是 `CHECK_FORMAT_SECURITY`/`RELRO_FULL`/`CCACHE` 的问题。
-3. 默认已是 pinned（`419ca3e1`，最近一次完整出包的输入），所以优先怀疑本仓库的 config 改动，而不是上游。
+3. 默认已是 pinned（`475b0929`，当前锁定的上游版本），所以优先怀疑本仓库的 config 改动，而不是上游。
 4. 仍失败就逐个回退 config 改动（例如临时恢复 `kmod-nft-compat`），每次重跑。
 5. 结论回写 `docs/validation.md`。
 
@@ -358,12 +358,12 @@ vYYYY.MM.DD-<上游 sha7>-<本仓库 sha7>
 ## 目录
 
 ```
-.github/workflows/build-ax6000.yml            主构建/发布（上游钉死 419ca3e1）
+.github/workflows/build-ax6000.yml            主构建/发布（上游钉死 475b0929）
 .github/workflows/pr-check.yml               PR / push 配置与脚本校验
 .github/workflows/upstream-watch.yml         上游健康提示（不触发构建）
 config/ax6000.config                         激进配置（包精简 + 硬化全开 + 关厂商调试）
-config/feeds.lock                            2026-11-13 的 5 个 feed SHA
-config/upstream.lock                         钉死的上游 SHA（当前 419ca3e1，upstream_ref=pinned）
+config/feeds.lock                            2026-12-23 的 5 个 feed SHA
+config/upstream.lock                         钉死的上游 SHA（当前 475b0929，upstream_ref=pinned）
 config/required-packages.txt                 构建后必须存在（39 项）
 config/forbidden-packages.txt                构建后不应存在（39 项）
 files/etc/uci-defaults/99-ax6000-defaults    注入镜像的幂等默认配置 + 性能 sysctl

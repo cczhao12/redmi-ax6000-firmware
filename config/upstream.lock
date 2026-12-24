@@ -1,31 +1,28 @@
 # 钉死的上游 commit。workflow 默认 upstream_ref=pinned 时读这一行。
 #
 # 这个 SHA 是 cczhao12/immortalwrt-mt798x-rebase（自己的 fork）的 25.12 HEAD。
-# 2026-12-15 通过 GitHub "Sync fork"（merge-upstream，fast-forward）与上游同步到
-# 419ca3e1（commit 时刻 2026-12-14T12:45:46Z），= chasey-dev 25.12 同一 commit。
+# 2026-12-24 由用户在 GitHub Sync fork 后确认 fork 25.12 HEAD 已与上游一致：
+# 475b0929（commit 时刻 2026-12-23T13:23:10Z）= chasey-dev 25.12 同一 commit。
 #
-# 本次增量（相对上一次发布实际使用的 b011f5a）：
-#   - ImmortalWrt 基线：openwrt-25.12 仍为 7e9c221a，**未变动**
-#     → 内核 6.12.118、linux-firmware、dnsmasq 等全部不变，feeds 无需重锁
-#   - mt_wifi 7673 驱动新增安全补丁 057~064（8 个）：
-#       057 信道切换 wrapper 子元素逐个校验      (cmm_sanity.c)
-#       058 GAS 请求先校验后替换 peer          (gas.c)
-#       059 GAS 初始响应固定字段预留空间       (gas.c)  ← 堆溢出
-#       060 RRM 邻居报告请求长度校验           (rrm.c / rrm_sanity.c)
-#       061 WNM action 先查长度再读 action     (wnm.c)  ← 越界读
-#       062 WNM/GAS 事件缓冲 16 位长度回绕     (gas.c / wnm.c)
-#       063 SAE 丢弃 commit 后清指针           (sae.c)  ← WPA3 站点卡死
-#       064 SAE comeback token 允许 index 0    (sae.c)  ← WPA3 拿不到 token
-#   - 3940f14：回退 045/046/050/051/053/054 六个补丁夹带的纯格式改动（-65 行，
-#     只删重缩进与注释改写，功能不变），便于与原始源码 diff
-#   - 8ec6d67 / 57ad747：FT socket 事件 BSS index 越界校验、MBO 能力长度校验
+# 本次增量（相对上一次发布实际使用的 419ca3e1）：154 个提交 / 300 个文件
+#   - ImmortalWrt 基线：openwrt-25.12 推进到 8ad73ba681（2026-12-23 Merge），
+#     内核 6.12.118 → 6.12.122，**feeds 已按新提交时刻重锁**
+#   - MTK OpenWrt Feeds merge 到 2026-12-18：
+#       hnat.c 新增 foe_bind_bitmap（entry_delete_by_mac/ip 改为只扫 BIND 位图）
+#       ephy as21xxx 驱动更新到 v2.6.0、HNAT debugfs 调整、GRE tap offload、
+#       WED 若干稳定性补丁；mt7530 DSA 两条 backport 被移除
+#   - 安全补丁：dnsmasq（016~036 等大量 CVE）、busybox 17 个 tar/udhcpc/awk、
+#       procd 热插拔加固、hostapd（SAE 崩溃 / PMK / AMPE / RADIUS）、odhcp6c 4 个、
+#       uclient / ustream-ssl、openssl 3.5.10、mbedtls 3.6.8
+#   - dropbear：升级到 2026.95（含 CVE-2026-146431 ECDSA timing 修复），
+#       6b6cb49 的三条回移已由 0c2e3fe2 revert（原因：2026.95 已自带，重复 apply）
+#   - mt_wifi 驱动**未变动**（patches-7673 仍 001~064）
 #
 # 与本地补丁的关系：patches/mt_wifi/041x-fix-mgmt-txpwr.patch 只改
-# ap_cfg.c / cmm_cfg.c，与新补丁的 cmm_sanity/gas/rrm/wnm/sae 无重叠，不冲突。
-# （2026-12-14 已把本地补丁从 042 改名为 041x，为上游 042 让出编号空间。）
+# ap_cfg.c / cmm_cfg.c；本次上游未动 mt_wifi，不冲突。
 #
-# 注：上一个 Release v2026.12.14-b011f5a-edbbb6b 是用 b011f5a 构建的，但当时
-# 本文件未同步更新；本次一并修正，避免 pinned 模式回退到更老的 974dbf44。
+# 性能提示：无实质性能提升（内核 stable + 安全修复）；HNAT 改动涉及转发路径，
+# 升级后需验证端口转发与 HNAT 卸载是否正常。
 #
 # 升级流程：
 #   1. 在 GitHub 上 sync fork（或把某个上游 commit push 进去）
@@ -34,4 +31,4 @@
 #   3. 完整编译成功、上机正常后改这里，并用 until=<新提交时刻> 重新锁 config/feeds.lock
 #      （仅当 ImmortalWrt 基线或 feeds 实际变动时才需要重锁 feeds）
 # 格式: 一行 40 位小写 commit SHA
-419ca3e139f3052a243fed30ae2795552910ac59
+475b0929907b2fbc85420efc7ad4fcf588c8fc57

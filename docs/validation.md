@@ -3,7 +3,22 @@
 > 本文件按时间顺序保留多次验证结果。**读之前先看是哪一轮**：`3d34af8` 的 defconfig 结果
 > 不能代表 `3892b02` 之后的 config；本轮 review 修订只做了静态验证，没有完整编译和上机。
 
-## 2026-12-15 — 上游前进到 `419ca3e1`（当前）
+## 2026-12-24 — 上游前进到 `475b0929`（当前）
+
+| 项 | 值 |
+|---|---|
+| 上游 SHA | `475b0929907b2fbc85420efc7ad4fcf588c8fc57`（commit 时刻 2026-12-23T13:23:10Z，2026-12-24 fork 已同步） |
+| ImmortalWrt 基线 | `openwrt-25.12` = `8ad73ba681`（12-23 Merge，内核 6.12.118 → **6.12.122**） |
+| feeds | **已重锁**（`until=2026-12-23T13:25:06Z`）：packages `61cdb9f0`、luci `3724a7e1`、routing/telephony/video 不变 |
+| 编译硬化 | 全开（未改） |
+| 包改动 | 未改 |
+| 内容 | 154 提交 / 300 文件：内核 6.12.122、dnsmasq/busybox/procd/hostapd/odhcp6c 安全补丁、dropbear 2026.95、MTK feeds 12-18（HNAT bitmap、ephy v2.6.0、WED） |
+
+mt_wifi 未变动（patches-7673 仍 001~064），本地 `041x-fix-mgmt-txpwr.patch` 不冲突。
+dropbear 的 `6b6cb49` ECDSA 回移已被上游 revert（2026.95 已含）。
+无实质性能提升；HNAT 改动涉及转发路径，上机需验证端口转发与 HNAT 卸载。
+
+## 2026-12-15 — 上游前进到 `419ca3e1`（已归档）
 
 | 项 | 值 |
 |---|---|

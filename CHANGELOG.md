@@ -1,4 +1,39 @@
 # Changelog
+## 2026-12-24 — 上游跟进 475b0929：内核 6.12.122 + 安全补丁批次 + MTK feeds 12-18
+
+用户 Sync fork 后 fork 25.12 HEAD = `475b0929`（= chasey-dev 上游同 commit）。
+相对上一次发布使用的 `419ca3e1`：**154 个提交 / 300 个文件**。
+
+**内核与基线**
+- ImmortalWrt `openwrt-25.12` 推进到 `8ad73ba681`（12-23 Merge），内核 6.12.118 → **6.12.122**
+- `config/feeds.lock` 按 2026-12-23T13:25:06Z 重锁：packages `61cdb9f0`、luci `3724a7e1`（原 `3f37537a` / `289da3f6`）；routing / telephony / video 未变
+
+**安全补丁**
+- dnsmasq：016~036 等大量上游 CVE 回移（TCP 竞态、relay UAF、DNSSEC bypass、多处 OOB）
+- busybox：17 个补丁（tar 路径/硬链接/归档、udhcpc、nslookup、awk 溢出）
+- procd：热插拔分发只接受已知变量/内核 uevent
+- hostapd：SAE H2E 空指针崩溃、PMK/AKMP 匹配、AMPE MIC、RADIUS 校验、FT VLAN
+- odhcp6c：4 个 DHCPv6 续租/前缀变更修复
+- openssl 3.5.10、mbedtls 3.6.8、uclient / ustream-ssl 修复
+
+**dropbear**
+- 升级到 2026.95，默认 P-384；`6b6cb49` 的 ECDSA timing 三条回移已由 `0c2e3fe2` revert
+  （2026.95 已包含，重复 apply 会失败）
+
+**MTK OpenWrt Feeds（2026-12-18）**
+- hnat.c：新增 `foe_bind_bitmap`，`entry_delete_by_mac/ip` 只扫 BIND 位图
+- ephy as21xxx 驱动 → v2.6.0；HNAT debugfs 调整；GRE tap offload；WED 稳定性补丁
+- 移除 mt7530 两条 DSA backport
+
+**不受影响**
+- `mt_wifi` 驱动未变动（patches-7673 仍 001~064），本地 `041x-fix-mgmt-txpwr.patch` 不冲突
+- 无实质性能提升；HNAT 改动涉及转发路径，升级后需验证端口转发与 HNAT 卸载
+
+**配套**
+- `config/upstream.lock` → `475b0929907b2fbc85420efc7ad4fcf588c8fc57`
+- `config/feeds.lock` 重锁（见上）
+- README / docs/validation.md 同步更新
+
 ## 2026-12-15 — 上游跟进 419ca3e1：mt_wifi 新增 8 个安全补丁（057~064）
 
 上游 `chasey-dev/25.12` 从 `b011f5a`（上一次实际构建用的 SHA）前进到 `419ca3e1`，

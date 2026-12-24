@@ -1,12 +1,12 @@
-# 2026-12-04 13:35 UTC（上游 573c5cd2 的提交时刻）各 feed 的 openwrt-25.12 HEAD，
-# 用 GitHub API `commits?sha=openwrt-25.12&until=2026-12-04T13:35:24Z&per_page=1` 还原。
-# 配合 config/upstream.lock 的 573c5cd287b2a27308f187903c288f0292b81946。
+# 2026-12-23 13:25 UTC（上游 475b0929 的提交时刻）各 feed 的 openwrt-25.12 HEAD，
+# 用 GitHub API `commits?sha=openwrt-25.12&until=2026-12-23T13:25:06Z&per_page=1` 还原。
+# 配合 config/upstream.lock 的 475b0929907b2fbc85420efc7ad4fcf588c8fc57。
 # 来源必须与上游 feeds.conf.default 一致（packages/luci 是 immortalwrt 的 fork，
 # routing/telephony/video 是 openwrt 官方仓库），不要换成别的仓库去核对 SHA。
 # 格式: <feeds 目录名> <40 位小写 commit SHA>
 # workflow 在 feeds update -a 后逐个 fetch/checkout，并断言 HEAD 与这里相等，再 feeds install。
-packages 3f37537ae8f410bd300852330a0e540d71c70a95
-luci 289da3f6a822befafe96cf2142215219db9f42ae
+packages 61cdb9f00eb3ca55c26ed6aece6be49d785ab0db
+luci 3724a7e1ad117328c10d40fc395a2424a5d1dabe
 routing bfe1c696846e6c5bf69df97d155f639879cf9729
 telephony c58ec5a6703966dcccb53d0919698c8aba3a9ef5
 video 094bf58da6682f895255a35a84349a79dab4bf95
